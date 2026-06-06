@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buket Untukmu 🤍</title>
+  
+  <!-- Tailwind CSS untuk Styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Nunito:wght@400;600&display=swap');
+    
+    body {
+      font-family: 'Nunito', sans-serif;
+      background-color: #FDFBF7;
+    }
+    
+    .font-handwriting { font-family: 'Caveat', cursive; }
+    
+    /* Set up untuk semua coretan garis */
+    .draw-stroke {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+    
+    /* Animasi menarik garis */
+    .is-drawing .draw-stroke {
+      animation: drawLine 0.6s ease-out forwards;
+    }
+    
+    @keyframes drawLine {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Set up untuk blok warna */
+    .fill-color, .fade-in-element {
+      opacity: 0;
+    }
+
+    /* Animasi warna memudar masuk */
+    .is-drawing .fill-color {
+      animation: fadeIn 1s ease-in forwards;
+    }
+    
+    .is-drawing .fade-in-element {
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+
+    @keyframes popupNote {
+      0% { transform: scale(0.8) translateY(30px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .animate-note {
+      animation: popupNote 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes floatSoft {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .is-done .bouquet-container {
+      animation: floatSoft 4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 overflow-hidden relative">
+
+  <!-- Audio Suara Pensil -->
+  <audio id="pencil-sound" loop preload="auto">
+    <source src="https://actions.google.com/sounds/v1/foley/pencil_writing_on_paper.ogg" type="audio/ogg">
+  </audio>
+
+  <!-- Partikel Hati (Muncul belakangan) -->
+  <div id="particles" class="absolute inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+  <!-- SEBELUM DIBUKA -->
+  <button id="btn-open" class="group flex flex-col items-center justify-center space-y-4 transition-transform hover:scale-105 active:scale-95 z-10">
+    <div class="w-28 h-28 bg-[#F3EDE3] border-4 border-[#D6D3D1] border-dashed rounded-xl flex items-center justify-center shadow-md relative">
+      <!-- Icon Amplop -->
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[#A16207]">
+        <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+        <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+      </svg>
+    </div>
+    <p class="font-handwriting text-2xl text-gray-600 bg-white/60 px-4 py-2 rounded-lg shadow-sm border border-gray-100">
+      Ada sesuatu untukmu... tap ya! ✍️
+    </p>
+  </button>
+
+  <!-- AREA BUKET & SURAT (Disembunyikan awalnya) -->
+  <div id="main-content" class="hidden flex flex-col items-center w-full max-w-md relative z-10">
+    
+    <div class="w-full aspect-square relative bouquet-container">
+      <svg id="bouquet-svg" viewBox="0 0 300 380" class="w-full h-full drop-shadow-lg" xmlns="http://www.w3.org/2000/svg">
+        <!-- Elemen SVG akan di-inject lewat JavaScript -->
+      </svg>
+    </div>
+
+    <!-- Kartu Ucapan -->
+    <div id="note-card" class="hidden w-[90%] -mt-10 mb-8 bg-white/90 backdrop-blur-sm p-6 rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-pink-100 relative z-20">
+      <div class="absolute -top-4 -right-4 bg-white p-2 rounded-full shadow-sm">
+        <!-- Icon Hati Berdetak -->
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#f87171" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-red-400 animate-pulse">
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+        </svg>
+      </div>
+      <p class="font-handwriting text-4xl text-center text-gray-800 leading-relaxed px-4 py-2">
+        Have a great day sayangku! 🤍🐻
+      </p>
+    </div>
+
+  </div>
+
+  <script>
+    // --- FUNGSI PEMBUAT SVG BUKET (Sama seperti komponen React sebelumnya) ---
+    const Sprig = (x, y, rotation, delay) => `
+      <g transform="translate(${x}, ${y}) rotate(${rotation})">
+        <path d="M 0 0 Q 10 -20 15 -40" fill="none" stroke="#C084FC" stroke-width="4" stroke-linecap="round" pathLength="1" class="draw-stroke" style="animation-delay: ${delay}s" />
+        <path d="M 5 -15 L 5.1 -15.1" stroke="#C084FC" stroke-width="8" stroke-linecap="round" pathLength="1" class="draw-stroke" style="animation-delay: ${delay+0.2}s" />
+        <path d="M 12 -25 L 12.1 -25.1" stroke="#C084FC" stroke-width="8" stroke-linecap="round" pathLength="1" class="draw-stroke" style="animation-delay: ${delay+0.3}s" />
+        <path d="M 8 -35 L 8.1 -35.1" stroke="#C084FC" stroke-width="8" stroke-linecap="round" pathLength="1" class="draw-stroke" style="animation-delay: ${delay+0.4}s" />
+      </g>
+    `;
+
+    const SimpleLeaf = (x, y, scale, delay) => `
+      <g transform="translate(${x}, ${y}) scale(${scale})">
+        <path d="M -2 -2 L -10 -10" stroke="#A7F3D0" stroke-width="8" stroke-linecap="round" pathLength="1" class="draw-stroke" style="animation-delay: ${delay}s"/>
+        <path d="M 2 -2 L 10 -10" stroke="#A7F3D0" stroke-width="8" stroke-linecap="round" pathLength="1" class="draw-stroke" style="animation-delay: ${delay+0.1}s"/>
+        <path d="M -2 2 L -10 10" stroke="#A7F3D0" stroke-width="8" stroke-linecap="round" pathLength="1" class="draw-stroke" style="animation-delay: ${delay+0.2}s"/>
+        <path d="M 2 2 L 10 10" stroke="#A7F3D0" stroke-width="8" stroke-linecap="round" pathLength="1" class="draw-stroke" style="animation-delay: ${delay+0.3}s"/>
+      </g>
+    `;
+
+    const Daisy = (x, y, scale, type, delay) => {
+      const petalColor = type === 'yellow' ? '#FDE047' : '#F9A8D4';
+      const centerColor = type === 'yellow' ? '#A16207' : '#FEF08A';
+      let petals = '';
+      for (let i = 0; i < 14; i++) {
+        const controlPointX = i % 2 === 0 ? 3 : -3; 
+        petals += `<path d="M 0 -4 Q ${controlPointX} -13 0 -22" stroke="${petalColor}" stroke-width="6" stroke-linecap="round" fill="none" pathLength="1" transform="rotate(${(i * 360) / 14})" class="draw-stroke" style="animation-delay: ${delay + (i * 0.05)}s" />`;
+      }
+      return `
+        <g transform="translate(${x}, ${y}) scale(${scale})">
+          ${petals}
+          <circle cx="0" cy="0" r="7" fill="${centerColor}" class="fade-in-element" style="animation-delay: ${delay + 0.9}s" />
+        </g>
+      `;
+    };
+
+    const Ribbon = (delay) => `
+      <g stroke="#78716C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <path d="M150,270 C100,240 80,280 150,270" pathLength="1" class="draw-stroke" style="animation-delay: ${delay}s" />
+        <path d="M150,270 C200,240 220,280 150,270" pathLength="1" class="draw-stroke" style="animation-delay: ${delay+0.2}s" />
+        <path d="M150,270 Q130,310 120,330" pathLength="1" class="draw-stroke" style="animation-delay: ${delay+0.4}s" />
+        <path d="M150,270 Q170,310 180,330" pathLength="1" class="draw-stroke" style="animation-delay: ${delay+0.5}s" />
+        <circle cx="150" cy="270" r="5" fill="#57534E" stroke="none" class="fade-in-element" style="animation-delay: ${delay+0.6}s" />
+      </g>
+    `;
+
+    // Merangkai semua bagian SVG
+    const renderBouquet = () => `
+      <!-- Kertas Belakang -->
+      <path d="M 40 120 L 260 120 L 180 320 L 120 320 Z" fill="#F5F5F4" stroke="none" class="fill-color" style="animation-delay: 0.2s" />
+      <path d="M 40 120 L 260 120 L 180 320 L 120 320 Z" fill="none" stroke="#D6D3D1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw-stroke" style="animation-delay: 0s" />
+      
+      <!-- Ranting & Daun -->
+      ${Sprig(80, 150, -30, 0.6)}
+      ${Sprig(220, 150, 30, 0.8)}
+      ${Sprig(150, 120, 0, 1.0)}
+      <path d="M 140 200 L 130 300" fill="none" stroke="#A7F3D0" stroke-width="5" stroke-linecap="round" pathLength="1" class="draw-stroke" style="animation-delay: 0.8s" />
+      <path d="M 160 200 L 170 300" fill="none" stroke="#A7F3D0" stroke-width="5" stroke-linecap="round" pathLength="1" class="draw-stroke" style="animation-delay: 0.9s" />
+      <path d="M 150 200 L 150 300" fill="none" stroke="#A7F3D0" stroke-width="5" stroke-linecap="round" pathLength="1" class="draw-stroke" style="animation-delay: 1.0s" />
+      ${SimpleLeaf(90, 190, 1, 1.2)}
+      ${SimpleLeaf(210, 180, 1, 1.3)}
+      ${SimpleLeaf(130, 140, 1, 1.4)}
+      ${SimpleLeaf(180, 130, 1, 1.5)}
+
+      <!-- Bunga Daisies -->
+      ${Daisy(100, 110, 1.1, 'pink', 1.6)}
+      ${Daisy(200, 110, 1.1, 'yellow', 1.8)}
+      ${Daisy(150, 90, 1.2, 'pink', 2.1)}
+      ${Daisy(80, 150, 1, 'yellow', 2.4)}
+      ${Daisy(220, 150, 1, 'pink', 2.6)}
+      ${Daisy(150, 150, 1.4, 'pink', 2.9)}
+      ${Daisy(110, 190, 1.1, 'yellow', 3.2)}
+      ${Daisy(190, 180, 1.1, 'yellow', 3.4)}
+      ${Daisy(150, 200, 0.9, 'pink', 3.6)}
+
+      <!-- Kertas Depan & Pita -->
+      <path d="M 30 140 Q 150 250 150 270 L 120 320 Z" fill="#FAFAF9" stroke="none" class="fill-color" style="animation-delay: 3.9s" />
+      <path d="M 30 140 Q 150 250 150 270 L 120 320 Z" fill="none" stroke="#D6D3D1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw-stroke" style="animation-delay: 3.8s" />
+      <path d="M 270 140 Q 150 250 150 270 L 180 320 Z" fill="#FAFAF9" stroke="none" class="fill-color" style="animation-delay: 4.1s" />
+      <path d="M 270 140 Q 150 250 150 270 L 180 320 Z" fill="none" stroke="#D6D3D1" stroke-width="4" stroke-linejoin="round" pathLength="1" class="draw-stroke" style="animation-delay: 4.0s" />
+      ${Ribbon(4.2)}
+    `;
+
+    // --- LOGIKA ANIMASI & AUDIO ---
+    const btnOpen = document.getElementById('btn-open');
+    const mainContent = document.getElementById('main-content');
+    const bouquetSvg = document.getElementById('bouquet-svg');
+    const noteCard = document.getElementById('note-card');
+    const pencilSound = document.getElementById('pencil-sound');
+    const particles = document.getElementById('particles');
+
+    // Buat fungsi merender partikel hati
+    const createHearts = () => {
+      for(let i=0; i<6; i++) {
+        const heart = document.createElement('div');
+        heart.className = 'absolute text-pink-300 opacity-40 animate-pulse';
+        heart.style.left = `${Math.random() * 80 + 10}%`;
+        heart.style.top = `${Math.random() * 80 + 10}%`;
+        heart.style.animationDelay = `${Math.random() * 2}s`;
+        heart.style.animationDuration = `${Math.random() * 3 + 2}s`;
+        const size = Math.random() * 15 + 15;
+        heart.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`;
+        particles.appendChild(heart);
+      }
+    };
+
+    btnOpen.addEventListener('click', () => {
+      // 1. Sembunyikan Tombol Awal
+      btnOpen.style.display = 'none';
+      
+      // 2. Munculkan Kanvas Sketsa
+      mainContent.classList.remove('hidden');
+      bouquetSvg.innerHTML = renderBouquet();
+      
+      // 3. Mainkan Suara Pensil dan Mulai Animasi "Menggambar"
+      pencilSound.play();
+      
+      // Sedikit jeda agar browser memuat SVG baru kelasnya ditambahkan
+      setTimeout(() => {
+        bouquetSvg.classList.add('is-drawing');
+      }, 50);
+
+      // 4. Setelah 4.8 detik (animasi selesai)
+      setTimeout(() => {
+        // Hentikan suara pensil
+        pencilSound.pause();
+        pencilSound.currentTime = 0;
+        
+        // Buat bunga mengambang pelan
+        mainContent.classList.add('is-done');
+        
+        // Munculkan pesan ucapan
+        noteCard.classList.remove('hidden');
+        noteCard.classList.add('animate-note');
+        
+        // Munculkan hati beterbangan di background
+        createHearts();
+        
+      }, 4800);
+    });
+  </script>
+</body>
+</html>
